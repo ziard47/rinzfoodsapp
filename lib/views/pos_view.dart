@@ -437,22 +437,27 @@ class _PosViewState extends State<PosView> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) {
-        return DraggableScrollableSheet(
-          initialChildSize: 0.85,
-          maxChildSize: 0.9,
-          minChildSize: 0.5,
-          expand: false,
-          builder: (context, scrollController) {
-            return ListenableBuilder(
-              listenable: widget.state,
-              builder: (context, _) {
-                return _buildCartSection(
-                  isBottomSheet: true,
-                  scrollController: scrollController,
-                );
-              },
-            );
-          },
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
+          ),
+          child: DraggableScrollableSheet(
+            initialChildSize: 0.85,
+            maxChildSize: 0.9,
+            minChildSize: 0.5,
+            expand: false,
+            builder: (context, scrollController) {
+              return ListenableBuilder(
+                listenable: widget.state,
+                builder: (context, _) {
+                  return _buildCartSection(
+                    isBottomSheet: true,
+                    scrollController: scrollController,
+                  );
+                },
+              );
+            },
+          ),
         );
       },
     );
@@ -464,302 +469,342 @@ class _PosViewState extends State<PosView> {
   }) {
     final cartItems = widget.state.cartItems;
 
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Drag handle/Title row
-          if (isBottomSheet)
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  color: FoodTheme.textSecondary.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Current Basket',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: FoodTheme.textPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.delete_sweep, color: Colors.redAccent),
-                onPressed: () {
-                  _clearCartInputs();
-                  if (isBottomSheet) Navigator.pop(context);
-                },
-                tooltip: 'Clear Cart',
-              ),
-            ],
+    final titleRow = Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          'Current Basket',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            color: FoodTheme.textPrimary,
+            fontWeight: FontWeight.bold,
           ),
-          const SizedBox(height: 12),
-          // Cart Items List
-          Expanded(
-            child: cartItems.isEmpty
-                ? const Center(
-                    child: Text(
-                      'Your basket is empty.',
-                      style: TextStyle(color: FoodTheme.textSecondary),
-                    ),
-                  )
-                : ListView.builder(
-                    controller: scrollController,
-                    itemCount: cartItems.length,
-                    itemBuilder: (context, index) {
-                      final item = cartItems[index];
-                      // Fetch full FoodItem to modify quantities
-                      final food = widget.state.foodItems.firstWhere(
-                        (f) => f.id == item.foodItemId,
-                      );
+        ),
+        IconButton(
+          icon: const Icon(Icons.delete_sweep, color: Colors.redAccent),
+          onPressed: () {
+            _clearCartInputs();
+            if (isBottomSheet) Navigator.pop(context);
+          },
+          tooltip: 'Clear Cart',
+        ),
+      ],
+    );
 
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12.0,
-                            vertical: 10.0,
+    final List<Widget> itemsList = cartItems.isEmpty
+        ? [
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Text(
+                  'Your basket is empty.',
+                  style: TextStyle(color: FoodTheme.textSecondary),
+                ),
+              ),
+            )
+          ]
+        : cartItems.map((item) {
+            final food = widget.state.foodItems.firstWhere(
+              (f) => f.id == item.foodItemId,
+            );
+            return Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12.0,
+                  vertical: 10.0,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.name,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
                           ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.name,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${item.portion} • ${FoodTheme.formatLKR(item.price)}',
-                                      style: const TextStyle(
-                                        color: FoodTheme.textSecondary,
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.remove_circle_outline,
-                                      size: 20,
-                                    ),
-                                    onPressed: () =>
-                                        widget.state.removeFromCart(food),
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    '${item.quantity}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.add_circle_outline,
-                                      size: 20,
-                                    ),
-                                    onPressed: () =>
-                                        widget.state.addToCart(food),
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(),
-                                  ),
-                                ],
-                              ),
-                            ],
+                          const SizedBox(height: 2),
+                          Text(
+                            '${item.portion} • ${FoodTheme.formatLKR(item.price)}',
+                            style: const TextStyle(
+                              color: FoodTheme.textSecondary,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(
+                            Icons.remove_circle_outline,
+                            size: 20,
+                          ),
+                          onPressed: () => widget.state.removeFromCart(food),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${item.quantity}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
                           ),
                         ),
-                      );
-                    },
-                  ),
-          ),
-          const Divider(color: FoodTheme.cardColor, height: 24),
-          // Customer Details section
-          const Text(
-            'Customer Reference',
-            style: TextStyle(
-              color: FoodTheme.textSecondary,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
-                  maxLength: 10,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.phone, size: 16),
-                    hintText: 'Phone number',
-                    contentPadding: EdgeInsets.symmetric(
-                      vertical: 10,
-                      horizontal: 12,
+                        const SizedBox(width: 8),
+                        IconButton(
+                          icon: const Icon(
+                            Icons.add_circle_outline,
+                            size: 20,
+                          ),
+                          onPressed: () => widget.state.addToCart(food),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                      ],
                     ),
-                    counterText: '', // Keep visual alignment clean
+                  ],
+                ),
+              ),
+            );
+          }).toList();
+
+    final customerSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Customer Reference',
+          style: TextStyle(
+            color: FoodTheme.textSecondary,
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                maxLength: 10,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.phone, size: 16),
+                  hintText: 'Phone number',
+                  contentPadding: EdgeInsets.symmetric(
+                    vertical: 10,
+                    horizontal: 12,
+                  ),
+                  counterText: '', // Keep visual alignment clean
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _nameController,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.person, size: 16),
+                  hintText: 'Customer name',
+                  contentPadding: EdgeInsets.symmetric(
+                    vertical: 10,
+                    horizontal: 12,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: _nameController,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.person, size: 16),
-                    hintText: 'Customer name',
-                    contentPadding: EdgeInsets.symmetric(
-                      vertical: 10,
-                      horizontal: 12,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
+          ],
+        ),
+      ],
+    );
+
+    final discountSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Apply Discount (LKR)',
+          style: TextStyle(
+            color: FoodTheme.textSecondary,
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
           ),
-          const SizedBox(height: 12),
-          // Discount section
-          const Text(
-            'Apply Discount (LKR)',
-            style: TextStyle(
-              color: FoodTheme.textSecondary,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _discountController,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.discount, size: 16),
+            hintText: 'Enter discount amount (e.g. 150)',
+            contentPadding: EdgeInsets.symmetric(
+              vertical: 10,
+              horizontal: 12,
             ),
           ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _discountController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.discount, size: 16),
-              hintText: 'Enter discount amount (e.g. 150)',
-              contentPadding: EdgeInsets.symmetric(
-                vertical: 10,
-                horizontal: 12,
+        ),
+      ],
+    );
+
+    final totalsSection = Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Subtotal',
+              style: TextStyle(color: FoodTheme.textSecondary),
+            ),
+            Text(
+              FoodTheme.formatLKR(widget.state.cartSubtotal),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Discount',
+              style: TextStyle(color: FoodTheme.textSecondary),
+            ),
+            Text(
+              '- ${FoodTheme.formatLKR(widget.state.cartDiscount)}',
+              style: const TextStyle(
+                color: Colors.redAccent,
+                fontWeight: FontWeight.w600,
               ),
             ),
-          ),
-          const Divider(color: FoodTheme.cardColor, height: 24),
-          // Totals summary
-          Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Subtotal',
-                    style: TextStyle(color: FoodTheme.textSecondary),
-                  ),
-                  Text(
-                    FoodTheme.formatLKR(widget.state.cartSubtotal),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Discount',
-                    style: TextStyle(color: FoodTheme.textSecondary),
-                  ),
-                  Text(
-                    '- ${FoodTheme.formatLKR(widget.state.cartDiscount)}',
-                    style: const TextStyle(
-                      color: Colors.redAccent,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Total Bill',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  Text(
-                    FoodTheme.formatLKR(widget.state.cartTotal),
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: FoodTheme.secondaryColor,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          // Place Order Button
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: cartItems.isEmpty
-                  ? null
-                  : () async {
-                      final success = await widget.state.placeOrder();
-                      if (!mounted) return;
-                      if (success) {
-                        _clearCartInputs();
-                        if (isBottomSheet) {
-                          // pop bottom sheet
-                          Navigator.pop(context);
-                        }
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Row(
-                              children: const [
-                                Icon(Icons.check_circle, color: Colors.white),
-                                SizedBox(width: 8),
-                                Text('Order placed successfully!'),
-                              ],
-                            ),
-                            backgroundColor: FoodTheme.accentColor,
-                          ),
-                        );
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Failed to place order.'),
-                            backgroundColor: Colors.redAccent,
-                          ),
-                        );
-                      }
-                    },
-              child: const Text('Place Order'),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Total Bill',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
-          ),
-        ],
+            Text(
+              FoodTheme.formatLKR(widget.state.cartTotal),
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: FoodTheme.secondaryColor,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    final placeOrderButton = SizedBox(
+      width: double.infinity,
+      child: ElevatedButton(
+        onPressed: cartItems.isEmpty
+            ? null
+            : () async {
+                final success = await widget.state.placeOrder();
+                if (!mounted) return;
+                if (success) {
+                  _clearCartInputs();
+                  if (isBottomSheet) {
+                    // pop bottom sheet
+                    Navigator.pop(context);
+                  }
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Row(
+                        children: const [
+                          Icon(Icons.check_circle, color: Colors.white),
+                          SizedBox(width: 8),
+                          Text('Order placed successfully!'),
+                        ],
+                      ),
+                      backgroundColor: FoodTheme.accentColor,
+                    ),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Failed to place order.'),
+                      backgroundColor: Colors.redAccent,
+                    ),
+                  );
+                }
+              },
+        child: const Text('Place Order'),
       ),
+    );
+
+    if (!isBottomSheet) {
+      return Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            titleRow,
+            const SizedBox(height: 12),
+            Expanded(
+              child: cartItems.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'Your basket is empty.',
+                        style: TextStyle(color: FoodTheme.textSecondary),
+                      ),
+                    )
+                  : ListView(
+                      children: itemsList,
+                    ),
+            ),
+            const Divider(color: FoodTheme.cardColor, height: 24),
+            customerSection,
+            const SizedBox(height: 12),
+            discountSection,
+            const Divider(color: FoodTheme.cardColor, height: 24),
+            totalsSection,
+            const SizedBox(height: 16),
+            placeOrderButton,
+          ],
+        ),
+      );
+    }
+
+    return ListView(
+      controller: scrollController,
+      padding: const EdgeInsets.all(16.0),
+      children: [
+        Center(
+          child: Container(
+            width: 40,
+            height: 4,
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              color: FoodTheme.textSecondary.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+        titleRow,
+        const SizedBox(height: 12),
+        ...itemsList,
+        const Divider(color: FoodTheme.cardColor, height: 24),
+        customerSection,
+        const SizedBox(height: 12),
+        discountSection,
+        const Divider(color: FoodTheme.cardColor, height: 24),
+        totalsSection,
+        const SizedBox(height: 16),
+        placeOrderButton,
+      ],
     );
   }
 }

@@ -137,6 +137,7 @@ class _FoodManagementViewState extends State<FoodManagementView> {
                           ),
                         )
                       : ListView.builder(
+                          padding: const EdgeInsets.only(bottom: 80),
                           itemCount: filteredFoods.length,
                           itemBuilder: (context, index) {
                             final food = filteredFoods[index];

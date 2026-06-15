@@ -141,6 +141,7 @@ class _CustomersViewState extends State<CustomersView> {
                           ),
                         )
                       : ListView.builder(
+                          padding: const EdgeInsets.only(bottom: 80),
                           itemCount: filteredCustomers.length,
                           itemBuilder: (context, index) {
                             final customer = filteredCustomers[index];
