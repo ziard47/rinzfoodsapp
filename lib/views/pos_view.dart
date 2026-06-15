@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../providers/app_state.dart';
 import '../theme/food_theme.dart';
 import '../models/food_item.dart';
+import 'receipt_dialog.dart';
 
 class PosView extends StatefulWidget {
   final AppState state;
@@ -20,6 +21,7 @@ class _PosViewState extends State<PosView> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _discountController = TextEditingController();
+  final TextEditingController _deliveryChargeController = TextEditingController();
 
   @override
   void initState() {
@@ -27,6 +29,7 @@ class _PosViewState extends State<PosView> {
     _phoneController.addListener(_onPhoneChanged);
     _nameController.addListener(_onNameChanged);
     _discountController.addListener(_onDiscountChanged);
+    _deliveryChargeController.addListener(_onDeliveryChargeChanged);
   }
 
   @override
@@ -34,9 +37,11 @@ class _PosViewState extends State<PosView> {
     _phoneController.removeListener(_onPhoneChanged);
     _nameController.removeListener(_onNameChanged);
     _discountController.removeListener(_onDiscountChanged);
+    _deliveryChargeController.removeListener(_onDeliveryChargeChanged);
     _phoneController.dispose();
     _nameController.dispose();
     _discountController.dispose();
+    _deliveryChargeController.dispose();
     super.dispose();
   }
 
@@ -68,10 +73,16 @@ class _PosViewState extends State<PosView> {
     widget.state.setCartDiscount(val);
   }
 
+  void _onDeliveryChargeChanged() {
+    final val = double.tryParse(_deliveryChargeController.text) ?? 0.0;
+    widget.state.setCartDeliveryCharge(val);
+  }
+
   void _clearCartInputs() {
     _phoneController.clear();
     _nameController.clear();
     _discountController.clear();
+    _deliveryChargeController.clear();
     widget.state.clearCart();
   }
 
@@ -626,28 +637,63 @@ class _PosViewState extends State<PosView> {
       ],
     );
 
-    final discountSection = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final discountSection = Row(
       children: [
-        const Text(
-          'Apply Discount (LKR)',
-          style: TextStyle(
-            color: FoodTheme.textSecondary,
-            fontWeight: FontWeight.bold,
-            fontSize: 12,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Discount (LKR)',
+                style: TextStyle(
+                  color: FoodTheme.textSecondary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _discountController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.discount, size: 16),
+                  hintText: 'e.g. 100',
+                  contentPadding: EdgeInsets.symmetric(
+                    vertical: 10,
+                    horizontal: 12,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _discountController,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.discount, size: 16),
-            hintText: 'Enter discount amount (e.g. 150)',
-            contentPadding: EdgeInsets.symmetric(
-              vertical: 10,
-              horizontal: 12,
-            ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Delivery Charge (LKR)',
+                style: TextStyle(
+                  color: FoodTheme.textSecondary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _deliveryChargeController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.delivery_dining, size: 16),
+                  hintText: 'e.g. 150',
+                  contentPadding: EdgeInsets.symmetric(
+                    vertical: 10,
+                    horizontal: 12,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -685,6 +731,25 @@ class _PosViewState extends State<PosView> {
             ),
           ],
         ),
+        if (widget.state.cartDeliveryCharge > 0) ...[
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Delivery Charge',
+                style: TextStyle(color: FoodTheme.textSecondary),
+              ),
+              Text(
+                '+ ${FoodTheme.formatLKR(widget.state.cartDeliveryCharge)}',
+                style: const TextStyle(
+                  color: Colors.green,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 6),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -712,9 +777,9 @@ class _PosViewState extends State<PosView> {
         onPressed: cartItems.isEmpty
             ? null
             : () async {
-                final success = await widget.state.placeOrder();
+                final placedOrder = await widget.state.placeOrder();
                 if (!mounted) return;
-                if (success) {
+                if (placedOrder != null) {
                   _clearCartInputs();
                   if (isBottomSheet) {
                     // pop bottom sheet
@@ -731,6 +796,12 @@ class _PosViewState extends State<PosView> {
                       ),
                       backgroundColor: FoodTheme.accentColor,
                     ),
+                  );
+                  // Open Receipt Dialog automatically
+                  showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (context) => ReceiptDialog(order: placedOrder),
                   );
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(

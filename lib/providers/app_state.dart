@@ -24,6 +24,7 @@ class AppState extends ChangeNotifier {
   String _cartCustomerPhone = '';
   String _cartCustomerName = '';
   double _cartDiscount = 0.0;
+  double _cartDeliveryCharge = 0.0;
 
   // Getters
   List<FoodItem> get foodItems => _foodItems.where((f) => !f.isArchived).toList();
@@ -37,6 +38,7 @@ class AppState extends ChangeNotifier {
   String get cartCustomerPhone => _cartCustomerPhone;
   String get cartCustomerName => _cartCustomerName;
   double get cartDiscount => _cartDiscount;
+  double get cartDeliveryCharge => _cartDeliveryCharge;
 
   // Cart Details Helper
   List<OrderItem> get cartItems {
@@ -70,7 +72,7 @@ class AppState extends ChangeNotifier {
   }
 
   double get cartTotal {
-    final total = cartSubtotal - _cartDiscount;
+    final total = cartSubtotal - _cartDiscount + _cartDeliveryCharge;
     return total < 0 ? 0.0 : total;
   }
 
@@ -189,6 +191,7 @@ class AppState extends ChangeNotifier {
     _cartCustomerPhone = '';
     _cartCustomerName = '';
     _cartDiscount = 0.0;
+    _cartDeliveryCharge = 0.0;
     notifyListeners();
   }
 
@@ -203,9 +206,14 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setCartDeliveryCharge(double charge) {
+    _cartDeliveryCharge = charge;
+    notifyListeners();
+  }
+
   // --- Order Operations ---
-  Future<bool> placeOrder() async {
-    if (_cart.isEmpty) return false;
+  Future<Order?> placeOrder() async {
+    if (_cart.isEmpty) return null;
     
     _isLoading = true;
     notifyListeners();
@@ -228,24 +236,27 @@ class AppState extends ChangeNotifier {
         }
       }
 
+      final items = cartItems;
       final order = Order(
         customerPhone: _cartCustomerPhone.trim().isEmpty ? null : _cartCustomerPhone.trim(),
         customerName: _cartCustomerName.trim().isEmpty ? null : _cartCustomerName.trim(),
         discount: _cartDiscount,
+        deliveryCharge: _cartDeliveryCharge,
         subtotal: cartSubtotal,
         total: cartTotal,
         status: OrderStatus.pending,
         createdAt: DateTime.now(),
+        items: items,
       );
 
-      final items = cartItems;
-      await _db.insertOrder(order, items);
+      final docId = await _db.insertOrder(order, items);
+      final finalOrder = order.copyWith(id: docId);
       
       clearCart();
-      return true;
+      return finalOrder;
     } catch (e) {
       debugPrint("Error placing Firestore order: $e");
-      return false;
+      return null;
     } finally {
       _isLoading = false;
       notifyListeners();

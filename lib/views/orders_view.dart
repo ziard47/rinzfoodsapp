@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../providers/app_state.dart';
 import '../theme/food_theme.dart';
 import '../models/order.dart';
+import 'receipt_dialog.dart';
 
 class OrdersView extends StatelessWidget {
   final AppState state;
@@ -187,7 +188,7 @@ class OrdersView extends StatelessWidget {
                   border: Border.all(color: statusColor.withValues(alpha: 0.4)),
                 ),
                 child: Text(
-                  'Order #${order.id}',
+                  'Order #${order.id != null && order.id!.length > 8 ? order.id!.substring(0, 8) : order.id}',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
@@ -340,6 +341,28 @@ class OrdersView extends StatelessWidget {
                       ],
                     ),
                   ],
+                  if (order.deliveryCharge > 0) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Delivery Charge',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.green,
+                          ),
+                        ),
+                        Text(
+                          '+ ${FoodTheme.formatLKR(order.deliveryCharge)}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.green,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 4),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -367,6 +390,22 @@ class OrdersView extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
+                      // View Receipt Button
+                      IconButton(
+                        icon: const Icon(
+                          Icons.receipt_long,
+                          color: FoodTheme.secondaryColor,
+                          size: 20,
+                        ),
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            builder: (context) => ReceiptDialog(order: order),
+                          );
+                        },
+                        tooltip: 'View Receipt',
+                      ),
+                      const SizedBox(width: 8),
                       // Delete order button (red/trash) - hide for completed/delivered orders
                       if (order.status != OrderStatus.completed) ...[
                         IconButton(
