@@ -70,11 +70,35 @@ class FirestoreService {
   // --- Customers Operations ---
 
   Future<void> insertCustomer(Customer customer) async {
-    final docRef = customer.id.isNotEmpty
-        ? _db.collection('customers').doc(customer.id)
-        : _db.collection('customers').doc();
-    final updatedCustomer = customer.copyWith(id: docRef.id);
-    await docRef.set(updatedCustomer.toMap());
+    if (customer.id.isNotEmpty) {
+      await _db.collection('customers').doc(customer.id).set(customer.toMap());
+      return;
+    }
+
+    final counterRef = _db.collection('metadata').doc('counters');
+
+    await _db.runTransaction((transaction) async {
+      final counterSnapshot = await transaction.get(counterRef);
+      
+      int nextVal = 1001;
+      if (counterSnapshot.exists) {
+        final data = counterSnapshot.data();
+        final currentVal = data?['customer_counter'] as num? ?? 1000;
+        nextVal = currentVal.toInt() + 1;
+      }
+      
+      transaction.set(
+        counterRef,
+        {'customer_counter': nextVal},
+        SetOptions(merge: true),
+      );
+
+      final String customerId = 'C-$nextVal';
+      final docRef = _db.collection('customers').doc(customerId);
+      final updatedCustomer = customer.copyWith(id: customerId);
+      
+      transaction.set(docRef, updatedCustomer.toMap());
+    });
   }
 
   Future<void> updateCustomer(Customer customer) async {
@@ -91,20 +115,35 @@ class FirestoreService {
 
 
 
-  Future<void> insertOrder(Order order, List<OrderItem> items) async {
-    final batch = _db.batch();
+  Future<String> insertOrder(Order order, List<OrderItem> items) async {
+    final counterRef = _db.collection('metadata').doc('counters');
 
-    // Prepare Order Document
-    final orderDocRef = _db.collection('orders').doc();
-    final Map<String, dynamic> orderData = order.toMap();
-    
-    // Attach Snapshotted Items
-    orderData['items'] = items.map((i) => i.toMap()).toList();
-    
-    batch.set(orderDocRef, orderData);
+    return _db.runTransaction<String>((transaction) async {
+      final counterSnapshot = await transaction.get(counterRef);
+      
+      int nextVal = 1001;
+      if (counterSnapshot.exists) {
+        final data = counterSnapshot.data();
+        final currentVal = data?['order_counter'] as num? ?? 1000;
+        nextVal = currentVal.toInt() + 1;
+      }
+      
+      transaction.set(
+        counterRef,
+        {'order_counter': nextVal},
+        SetOptions(merge: true),
+      );
 
-    // Commit Transactional batch
-    await batch.commit();
+      final String orderId = 'RF-$nextVal';
+      final orderDocRef = _db.collection('orders').doc(orderId);
+      
+      final Map<String, dynamic> orderData = order.toMap();
+      orderData['id'] = orderId;
+      orderData['items'] = items.map((i) => i.toMap()).toList();
+      
+      transaction.set(orderDocRef, orderData);
+      return orderId;
+    });
   }
 
   Future<void> updateOrderStatus(String orderId, String status) async {

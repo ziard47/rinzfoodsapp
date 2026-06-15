@@ -48,6 +48,7 @@ class Order {
   final String? customerPhone;
   final String? customerName;
   final double discount;
+  final double deliveryCharge;
   final double subtotal;
   final double total;
   final OrderStatus status;
@@ -59,6 +60,7 @@ class Order {
     this.customerPhone,
     this.customerName,
     required this.discount,
+    this.deliveryCharge = 0.0,
     required this.subtotal,
     required this.total,
     required this.status,
@@ -72,6 +74,7 @@ class Order {
       'customer_phone': customerPhone,
       'customer_name': customerName,
       'discount': discount,
+      'delivery_charge': deliveryCharge,
       'subtotal': subtotal,
       'total': total,
       'status': status.dbValue,
@@ -99,6 +102,7 @@ class Order {
       customerPhone: map['customer_phone'] as String?,
       customerName: map['customer_name'] as String?,
       discount: (map['discount'] as num? ?? 0.0).toDouble(),
+      deliveryCharge: (map['delivery_charge'] as num? ?? 0.0).toDouble(),
       subtotal: (map['subtotal'] as num? ?? 0.0).toDouble(),
       total: (map['total'] as num? ?? 0.0).toDouble(),
       status: OrderStatusExtension.fromDbValue(map['status'] as String? ?? 'pending'),
@@ -112,6 +116,7 @@ class Order {
     String? customerPhone,
     String? customerName,
     double? discount,
+    double? deliveryCharge,
     double? subtotal,
     double? total,
     OrderStatus? status,
@@ -123,6 +128,7 @@ class Order {
       customerPhone: customerPhone ?? this.customerPhone,
       customerName: customerName ?? this.customerName,
       discount: discount ?? this.discount,
+      deliveryCharge: deliveryCharge ?? this.deliveryCharge,
       subtotal: subtotal ?? this.subtotal,
       total: total ?? this.total,
       status: status ?? this.status,
